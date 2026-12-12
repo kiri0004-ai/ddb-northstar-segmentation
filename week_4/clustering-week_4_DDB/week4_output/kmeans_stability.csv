@@ -1,0 +1,3 @@
+k,runs,inertia_min,inertia_max,runs_at_best,min_ARI_vs_best,silhouette,sizes
+3,20,573.4,583.4,12,0.759,0.411,"[231, 173, 45]"
+4,20,424.1,517.7,3,0.341,0.412,"[201, 167, 76, 5]"

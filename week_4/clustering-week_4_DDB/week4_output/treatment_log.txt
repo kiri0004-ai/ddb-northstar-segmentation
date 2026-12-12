@@ -1,0 +1,54 @@
+Raw extract: 10,000 lines, 1227 distinct invoice strings, 458 distinct CustomerID strings (file read unchanged, work on copy).
+
+Invoice: trimmed whitespace on 4 lines; upper-cased 'c' prefix on 4 lines. All 4 are Quantity<0 and Returned=Yes, so they are returns (supporting evidence checked).
+
+After repair all invoice IDs match [C]+6 digits: True.
+
+CustomerID: trimmed whitespace on 6 lines.
+
+CustomerID 128220 (6 digits, 1 line) -> 12822: name, e-mail, DOB and CustomerSince identical to 12822: True.
+
+CustomerID 142540 (6 digits, 1 line) -> 14254: name, e-mail, DOB and CustomerSince identical to 14254: True.
+
+CustomerID missing on 10 lines; every one sits on an invoice whose other lines carry a single CustomerID (max customers per invoice = 1), so ID recovered from the invoice. Still missing: 0.
+
+Exact duplicates: 14 lines identical in all 37 fields except RowID (non-adjacent RowIDs) -> removed (123.73 GBP net revenue). Other repeated invoice/customer IDs kept.
+
+ProductCategory: 15 lines with spelling variants harmonised (Seasonals, Kitchen/Dinning, Home & decor, Stationary & Craft).
+
+PreferredChannel 'Mobile app' -> 'Mobile App' for label consistency with SalesChannel (1692 lines).
+
+Gross/Net revenue recomputed from Quantity, UnitPrice, DiscountPct: 0 mismatches.
+
+C-invoice, Quantity<0 and Returned=Yes agree on every line: True. No return invoice number matches a purchase invoice number, so returns cannot be linked to the original purchase.
+
+CustomerSince later than 1 Oct 2026 for 2 customers (negative CalculatedTenureYears) -> tenure not used; flagged.
+
+14 customers carry a second, stray city ('Amsterdam') on some lines; Country is consistent -> city/country taken from the customer's most frequent value; geography not used for segmentation.
+
+13 lines with Description 'Manual' (all returns/adjustments) kept: they are part of recorded revenue.
+
+Large quantities (max 1,440 units, one customer 17414 with several 700+ lines) are plausible bulk orders at low unit prices, kept; net revenue effect is small. Financial fields reconcile, so no rows were altered.
+
+Customer table: 450 rows, CustomerID unique. Intended coverage is 450 customers; extract strings gave 458 IDs, the difference is fully explained by 6 whitespace variants + 2 typo IDs.
+
+Reconciliation: customers 450 = 450 in checked lines; purchase invoices 1093 = 1093; net revenue 195,393.06 = 195,393.06 GBP.
+
+Spot check customer 15212: R=241, F=2, M=202.78 recomputed from 10 lines = customer table.
+
+Set aside (no purchase date, only a return): 1 customer(s) ['14337'].
+
+Customers entering clustering: 449. Of these 4 have M <= 0 (kept, flagged FlagZeroNegM): ['12768', '13235', '13364', '18072'].
+
+z-score check (StandardScaler, population SD): zR: mean -0.0, sd 1.0; zF: mean 0.0, sd 1.0; zM: mean -0.0, sd 1.0
+
+k-means stability (20 single-start runs, k-means++, seeds 0-19):
+ k  runs  inertia_min  inertia_max  runs_at_best  min_ARI_vs_best  silhouette             sizes
+ 3    20        573.4        583.4            12            0.759       0.411    [231, 173, 45]
+ 4    20        424.1        517.7             3            0.341       0.412 [201, 167, 76, 5]
+
+Final k-means (k=3, best of 50 seeds x 10 starts): sizes [173, 231, 45]; ARI vs Ward k=3 cut = 0.397.
+
+Line join: 9,962 lines and 195,798.30 GBP net revenue after join = before join (9,962; 195,798.30). Excluded customer lines: 24.
+
+Segments below 10 customers: 0 (none -> all profiles may appear in management report).
